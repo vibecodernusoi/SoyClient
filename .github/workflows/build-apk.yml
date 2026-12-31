@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Apply soyjak.st patch
+        run: git apply soyjak-st.patch
+      - name: Use a separate app ID so it installs beside the official app
+        run: |
+          sed -i 's#applicationId = "com.github.k1rakishou.chan"#applicationId = "com.github.k1rakishou.chan.soyjak"#' Kuroba/app/build.gradle.kts
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build
+        run: |
+          cd Kuroba
+          chmod +x gradlew
+          ./gradlew assembleDebug -Dorg.gradle.jvmargs=-Xmx4096m
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kurobaex-soyjak
+          path: Kuroba/app/build/outputs/apk/**/*.apk
